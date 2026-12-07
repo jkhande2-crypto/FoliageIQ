@@ -1,34 +1,28 @@
-# SPEC — Phases 1–4 complete (see git history, docs/, configs/class_mapping.yaml)
+# SPEC — Phases 1–5 complete (see git history, docs/, artifacts/reports/custom_cnn_training_log.json)
 
 ---
 
-# SPEC — Phase 5: Custom CNN + Training Engine
+# SPEC — Phase 6: Transfer Learning (EfficientNet-B0)
 
 Source of truth: `CLAUDE.md` §5/§12, `README.md` §4/§10 Phase 3, `SKILLS.md` §6.
 
 ## Objective
-Implement a custom CNN, a reusable training engine (shared with the Phase 6 transfer-learning model), checkpointing with full metadata, and run a smoke test + a short recorded pilot experiment on local MPS hardware.
+EfficientNet-B0 transfer learning, reusing the Phase 5 engine/checkpoint/dataset code unchanged. Two-stage training: frozen-backbone head training, then fine-tune. Same data split as the custom CNN for a fair Phase 7 comparison.
 
 ## Scope (in)
-- `src/plantcare/data/datasets.py`: `Dataset` reading `data/splits/plantvillage_color_split.csv`, applying train/eval transforms by split.
-- `src/plantcare/models/custom_cnn.py`: conv blocks 32→64→128→256, batchnorm, ReLU, pooling, dropout, global-average-pool head, configurable `num_classes`.
-- `src/plantcare/models/factory.py`: name→model registry (`"custom_cnn"` now; `"efficientnet_b0"` added in Phase 6 — this is the architecture point already required by CLAUDE.md's repo layout, not speculative).
-- `src/plantcare/training/engine.py`: `train_one_epoch`, `evaluate`, `fit` (early stopping, best-checkpoint selection), using `plantcare.utils.device.select_device`.
-- `src/plantcare/training/metrics.py`: loss/accuracy tracking per epoch.
-- `src/plantcare/training/checkpoints.py`: save/load with architecture id, class mapping, image size, normalization stats, epoch, optimizer state.
-- `scripts/train.py`: thin CLI with a `--smoke` flag (tiny subset, 1 epoch, CPU-safe) and a normal mode (full split, configurable epochs).
-- Smoke test proving the full pipeline round-trips (train → checkpoint → reload → predict).
-- One short, honestly-reported pilot run on the real split (few epochs, conservative batch size) — a baseline experiment, not the final tuned model (that's Phase 7/8).
+- `src/plantcare/models/transfer_learning.py`: `build_efficientnet_b0(num_classes, pretrained=True)` using `torchvision.models.efficientnet_b0` with `EfficientNet_B0_Weights.IMAGENET1K_V1`, classifier head replaced for 38 classes. `freeze_backbone`/`unfreeze_all` helpers. **If pretrained weight download fails, raise clearly — never silently fall back to random init while claiming "pretrained."**
+- Register `"efficientnet_b0"` in `src/plantcare/models/factory.py`.
+- Extend `engine.fit()` with an optional `initial_best_val_loss` (so stage 2 doesn't reset the "best" tracker and overwrite a better stage-1 checkpoint with a worse early stage-2 epoch) and an optional `extra_metadata` dict passed through to the checkpoint (records which weights were used, which layers were frozen/unfrozen per stage).
+- `scripts/train_transfer.py`: `--smoke` mode + normal two-stage mode (reuses the same `SplitImageDataset`/manifest as Phase 5).
+- Smoke test: frozen-head forward/backward on a tiny CPU subset, checkpoint round-trip.
+- Real two-stage pilot run on the full split (same as Phase 5's custom CNN pilot, timed first before committing to epoch counts).
 
 ## Scope (out)
-Transfer learning (Phase 6), final evaluation/Grad-CAM (Phase 8/9), API/UI.
-
-## Hardware note
-8 GB M3, local MPS. Per CLAUDE.md §13/§7: smoke test first, then a time-boxed pilot; if a full multi-epoch run proves too slow locally, a Colab/Kaggle entry point is prepared instead of forcing it through on the Mac.
+Model comparison/experiment tracking (Phase 7), final evaluation (Phase 8), Grad-CAM (Phase 9), API/UI.
 
 ## Acceptance criteria
-1. Smoke test passes: tiny subset trains 1 epoch, checkpoint saves and reloads, reloaded model's prediction matches pre-save prediction on the same input.
-2. Pilot run produces real per-epoch loss/accuracy (train+val), saved checkpoint, and a recorded experiment log — no fabricated numbers.
-3. Checkpoint contains class mapping + preprocessing metadata sufficient to run inference without the training script.
-4. Tests pass for model output shape, checkpoint round-trip, and one engine epoch on synthetic data.
+1. Pretrained weights load from `torchvision`; failure path raises, doesn't silently train from random init.
+2. Checkpoint records `pretrained_weights` identifier and which stage/layers were frozen.
+3. Stage 2 checkpoint is only overwritten when it's actually better than stage 1's best (not reset per stage).
+4. Real pilot metrics recorded, not fabricated.
 5. Protected files unchanged.

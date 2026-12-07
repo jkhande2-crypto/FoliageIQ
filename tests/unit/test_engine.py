@@ -41,7 +41,7 @@ def test_fit_saves_checkpoint_and_returns_history(tmp_path):
     val_loader = _tiny_loader()
     ckpt_path = tmp_path / "ckpt.pt"
 
-    history = fit(
+    history, best_val_loss = fit(
         model,
         train_loader,
         val_loader,
@@ -53,3 +53,4 @@ def test_fit_saves_checkpoint_and_returns_history(tmp_path):
     )
     assert len(history) == 2
     assert ckpt_path.exists()
+    assert best_val_loss < float("inf")

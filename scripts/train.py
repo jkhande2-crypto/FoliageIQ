@@ -73,7 +73,7 @@ def main() -> None:
     model = build_model("custom_cnn", num_classes=num_classes)
 
     start = time.time()
-    history = fit(
+    history, _best_val_loss = fit(
         model,
         train_loader,
         val_loader,

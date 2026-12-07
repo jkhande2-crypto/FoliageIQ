@@ -4,9 +4,11 @@ a model by a string architecture id instead of importing each class."""
 import torch.nn as nn
 
 from plantcare.models.custom_cnn import CustomCNN
+from plantcare.models.transfer_learning import build_efficientnet_b0
 
 _REGISTRY = {
-    "custom_cnn": CustomCNN,
+    "custom_cnn": lambda num_classes: CustomCNN(num_classes=num_classes),
+    "efficientnet_b0": lambda num_classes: build_efficientnet_b0(num_classes=num_classes),
 }
 
 

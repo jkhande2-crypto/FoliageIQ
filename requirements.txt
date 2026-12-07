@@ -5,3 +5,4 @@ pillow
 pyyaml
 matplotlib
 pytest
+certifi

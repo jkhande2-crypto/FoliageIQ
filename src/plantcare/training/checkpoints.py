@@ -20,6 +20,7 @@ def save_checkpoint(
     class_to_idx: dict[str, int],
     epoch: int,
     metrics: dict[str, Any],
+    extra_metadata: dict[str, Any] | None = None,
 ) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -33,6 +34,7 @@ def save_checkpoint(
             "normalize_std": IMAGENET_STD,
             "epoch": epoch,
             "metrics": metrics,
+            **(extra_metadata or {}),
         },
         path,
     )

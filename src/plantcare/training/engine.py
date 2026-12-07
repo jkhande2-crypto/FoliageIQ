@@ -53,14 +53,21 @@ def fit(
     epochs: int = 10,
     lr: float = 1e-3,
     patience: int = 3,
-) -> list[dict]:
-    """Trains with early stopping on val loss; saves the best checkpoint."""
+    initial_best_val_loss: float = float("inf"),
+    extra_metadata: dict | None = None,
+) -> tuple[list[dict], float]:
+    """Trains with early stopping on val loss; saves the best checkpoint.
+
+    `initial_best_val_loss` lets a later training stage (e.g. fine-tuning
+    after a frozen-backbone warmup) avoid overwriting a better checkpoint
+    from an earlier stage with a worse early epoch of its own.
+    """
     model.to(device)
     criterion = nn.CrossEntropyLoss()
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    optimizer = torch.optim.Adam(filter(lambda p: p.requires_grad, model.parameters()), lr=lr)
 
     history = []
-    best_val_loss = float("inf")
+    best_val_loss = initial_best_val_loss
     epochs_without_improvement = 0
 
     for epoch in range(1, epochs + 1):
@@ -79,10 +86,10 @@ def fit(
         if val_metrics.avg_loss < best_val_loss:
             best_val_loss = val_metrics.avg_loss
             epochs_without_improvement = 0
-            save_checkpoint(checkpoint_path, model, architecture, class_to_idx, epoch, record)
+            save_checkpoint(checkpoint_path, model, architecture, class_to_idx, epoch, record, extra_metadata)
         else:
             epochs_without_improvement += 1
             if epochs_without_improvement >= patience:
                 break
 
-    return history
+    return history, best_val_loss
