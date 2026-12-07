@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import torch
+import torch.nn as nn
 from torch.utils.data import DataLoader
 
 from plantcare.data.class_mapping import class_to_index, index_to_class, load_mapping, pv_to_plantdoc_class
@@ -34,7 +35,7 @@ OUT_PLANTDOC_JSON = ROOT / "artifacts" / "reports" / "plantdoc_cross_eval.json"
 MAX_MISCLASSIFIED_SAMPLES = 25
 
 
-def evaluate_plantvillage_test(model, device, class_mapping) -> dict:
+def evaluate_plantvillage_test(model: nn.Module, device: torch.device, class_mapping: dict) -> dict:
     class_to_idx = class_to_index(class_mapping)
     idx_to_class = index_to_class(class_mapping)
     test_ds = SplitImageDataset(MANIFEST, "test", class_to_idx)
@@ -75,7 +76,7 @@ def evaluate_plantvillage_test(model, device, class_mapping) -> dict:
     }
 
 
-def evaluate_plantdoc(model, device, class_mapping) -> dict:
+def evaluate_plantdoc(model: nn.Module, device: torch.device, class_mapping: dict) -> dict:
     pv_to_pd = pv_to_plantdoc_class(class_mapping)
     idx_to_class = index_to_class(class_mapping)
     compatible_classes = sorted(set(pv_to_pd.values()))

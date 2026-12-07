@@ -13,7 +13,13 @@ from plantcare.training.checkpoints import save_checkpoint
 from plantcare.training.metrics import EpochMetrics
 
 
-def _run_epoch(model, loader, device, criterion, optimizer=None) -> EpochMetrics:
+def _run_epoch(
+    model: nn.Module,
+    loader: DataLoader,
+    device: torch.device,
+    criterion: nn.Module,
+    optimizer: torch.optim.Optimizer | None = None,
+) -> EpochMetrics:
     train_mode = optimizer is not None
     model.train() if train_mode else model.eval()
     metrics = EpochMetrics()
@@ -34,11 +40,17 @@ def _run_epoch(model, loader, device, criterion, optimizer=None) -> EpochMetrics
     return metrics
 
 
-def train_one_epoch(model, loader, device, criterion, optimizer) -> EpochMetrics:
+def train_one_epoch(
+    model: nn.Module,
+    loader: DataLoader,
+    device: torch.device,
+    criterion: nn.Module,
+    optimizer: torch.optim.Optimizer,
+) -> EpochMetrics:
     return _run_epoch(model, loader, device, criterion, optimizer)
 
 
-def evaluate(model, loader, device, criterion) -> EpochMetrics:
+def evaluate(model: nn.Module, loader: DataLoader, device: torch.device, criterion: nn.Module) -> EpochMetrics:
     return _run_epoch(model, loader, device, criterion, optimizer=None)
 
 

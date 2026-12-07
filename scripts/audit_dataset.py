@@ -39,7 +39,7 @@ def write_image_csv(records: list[ImageRecord], out_path: Path) -> None:
             writer.writerow([r.path, r.cls, r.width, r.height, r.mode, r.format, r.corrupt, r.sha256])
 
 
-def write_class_counts_csv(counts, out_path: Path) -> None:
+def write_class_counts_csv(counts: dict[str, int], out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", newline="") as f:
         writer = csv.writer(f)
@@ -48,7 +48,7 @@ def write_class_counts_csv(counts, out_path: Path) -> None:
             writer.writerow([cls, n])
 
 
-def plot_class_distribution(counts, title: str, out_path: Path) -> None:
+def plot_class_distribution(counts: dict[str, int], title: str, out_path: Path) -> None:
     items = sorted(counts.items(), key=lambda kv: kv[1], reverse=True)
     labels, values = zip(*items)
     fig, ax = plt.subplots(figsize=(max(8, len(labels) * 0.3), 6))

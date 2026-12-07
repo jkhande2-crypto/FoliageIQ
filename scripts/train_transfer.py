@@ -33,7 +33,7 @@ CHECKPOINT = ROOT / "artifacts" / "models" / "efficientnet_b0_best.pt"
 LOG_PATH = ROOT / "artifacts" / "reports" / "efficientnet_b0_training_log.json"
 
 
-def smoke_subset_indices(dataset, n_classes: int = 2, n_per_class: int = 20) -> list[int]:
+def smoke_subset_indices(dataset: SplitImageDataset, n_classes: int = 2, n_per_class: int = 20) -> list[int]:
     by_class: dict[str, list[int]] = {}
     for i, (_path, cls) in enumerate(dataset.items):
         by_class.setdefault(cls, []).append(i)

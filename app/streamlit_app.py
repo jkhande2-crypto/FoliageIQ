@@ -4,6 +4,7 @@ or model loading duplicated here (CLAUDE.md §8).
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -29,7 +30,10 @@ from plantcare.data.class_mapping import load_mapping
 from plantcare.guidance.disease_guidance import get_guidance
 from plantcare.inference.service import InferenceService
 
-CHECKPOINT = ROOT / "artifacts" / "models" / "efficientnet_b0_best.pt"
+# PLANTCARE_CHECKPOINT lets tests point at a small fixture checkpoint
+# instead of the real trained model; the deployed app never sets it, so it
+# always serves the real checkpoint.
+CHECKPOINT = Path(os.environ.get("PLANTCARE_CHECKPOINT", str(ROOT / "artifacts" / "models" / "efficientnet_b0_best.pt")))
 SAMPLES_DIR = ROOT / "app" / "assets" / "samples"
 TRAINING_LOG = ROOT / "artifacts" / "reports" / "efficientnet_b0_training_log.json"
 MODEL_COMPARISON = ROOT / "artifacts" / "reports" / "model_comparison.json"

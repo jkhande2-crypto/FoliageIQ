@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import torch
+import torch.nn as nn
 from torch.utils.data import DataLoader
 
 from plantcare.data.class_mapping import class_to_index, index_to_class, load_mapping
@@ -30,7 +31,9 @@ OUT_JSON = ROOT / "artifacts" / "reports" / "model_comparison.json"
 OUT_DOC = ROOT / "docs" / "model_comparison.md"
 
 
-def measure_inference_latency(model, sample_image, device, n=30) -> float:
+def measure_inference_latency(
+    model: nn.Module, sample_image: torch.Tensor, device: torch.device, n: int = 30
+) -> float:
     model.eval()
     x = sample_image.unsqueeze(0).to(device)
     with torch.no_grad():

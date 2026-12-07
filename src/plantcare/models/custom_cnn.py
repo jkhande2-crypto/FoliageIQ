@@ -1,6 +1,7 @@
 """Custom CNN baseline: conv blocks with increasing channels, global average
 pool head (keeps parameter count down vs. a flattened dense head)."""
 
+import torch
 import torch.nn as nn
 
 
@@ -28,7 +29,7 @@ class CustomCNN(nn.Module):
             nn.Linear(256, num_classes),
         )
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = self.features(x)
         x = self.pool(x).flatten(1)
         return self.classifier(x)

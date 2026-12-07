@@ -10,6 +10,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.figure import Figure
 
 
 def _load_json(path: Path) -> dict | None:
@@ -19,7 +20,7 @@ def _load_json(path: Path) -> dict | None:
         return json.load(f)
 
 
-def training_curves_figure(training_log_path: Path):
+def training_curves_figure(training_log_path: Path) -> Figure | None:
     log = _load_json(training_log_path)
     if log is None:
         return None
@@ -48,7 +49,7 @@ def training_curves_figure(training_log_path: Path):
     return fig
 
 
-def confusion_matrix_figure(final_eval_path: Path):
+def confusion_matrix_figure(final_eval_path: Path) -> Figure | None:
     result = _load_json(final_eval_path)
     if result is None:
         return None
@@ -65,7 +66,7 @@ def confusion_matrix_figure(final_eval_path: Path):
     return fig
 
 
-def per_class_precision_figure(final_eval_path: Path):
+def per_class_precision_figure(final_eval_path: Path) -> Figure | None:
     result = _load_json(final_eval_path)
     if result is None:
         return None
