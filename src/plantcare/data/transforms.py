@@ -26,12 +26,14 @@ def train_transform(image_size: int = IMAGE_SIZE) -> transforms.Compose:
     )
 
 
-def eval_transform(image_size: int = IMAGE_SIZE) -> transforms.Compose:
+def eval_transform(
+    image_size: int = IMAGE_SIZE, mean: list[float] = IMAGENET_MEAN, std: list[float] = IMAGENET_STD
+) -> transforms.Compose:
     return transforms.Compose(
         [
             transforms.Resize(image_size),
             transforms.CenterCrop(image_size),
             transforms.ToTensor(),
-            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
+            transforms.Normalize(mean, std),
         ]
     )

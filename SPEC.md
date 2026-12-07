@@ -1,4 +1,31 @@
-# SPEC — Phases 1–8 complete (see git history, docs/, artifacts/reports/)
+# SPEC — Phases 1–9 complete (see git history, docs/, artifacts/reports/)
+
+---
+
+# SPEC — Phase 10: Shared Inference Service
+
+Source of truth: `CLAUDE.md` §8 ("API and UI must use the same inference service. Do not duplicate preprocessing or model loading."), §9 (`inference`: reusable prediction and explainability).
+
+## Objective
+One framework-agnostic service, loading the model once, that the Phase 11 FastAPI app and Phase 12 Streamlit app will both call — not reimplement.
+
+## Scope (in)
+- `src/plantcare/data/transforms.py`: add optional `mean`/`std` params to `eval_transform` (default unchanged) so inference can use the exact normalization stats recorded in a checkpoint, not re-derive them from a config file that could drift.
+- `src/plantcare/inference/service.py`: `InferenceService(checkpoint_path, architecture="efficientnet_b0")`. On construction: loads the checkpoint once, builds the model, loads weights, selects device, builds the eval transform from the checkpoint's own recorded `image_size`/`normalize_mean`/`normalize_std` (CLAUDE.md §6: "training and inference preprocessing must match exactly").
+  - `predict(image: PIL.Image, top_k=3) -> dict`: preprocess, forward pass, returns top prediction, top-k class/confidence list, measured preprocessing/inference latency (separately, in ms), and model metadata (architecture, pretrained weights id, image size, device).
+  - `explain(image: PIL.Image) -> dict`: Grad-CAM heatmap + predicted class/confidence, reusing Phase 9's `GradCAM`. Documented as EfficientNet-B0-only (the served architecture) — not a generic multi-architecture explainer.
+  - `class_names` property (ordered list from the checkpoint's `class_to_idx`).
+- No training happens here, and no model load happens on every call — one load per `InferenceService` instance.
+
+## Scope (out)
+FastAPI endpoints (Phase 11), Streamlit UI (Phase 12), `@st.cache_resource`/caching decisions (framework-specific, done where the service is actually instantiated).
+
+## Acceptance criteria
+1. Model and checkpoint load exactly once per `InferenceService` instance, not per `predict()`/`explain()` call.
+2. Preprocessing transform matches the checkpoint's own recorded stats, not a possibly-drifted config.
+3. `predict()` returns real measured latency, not a hardcoded number.
+4. Tests cover: correct top-k ordering, metadata presence, and that `explain()` returns a heatmap of the expected shape.
+5. Protected files unchanged.
 
 ---
 
