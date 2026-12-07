@@ -1,4 +1,32 @@
-# SPEC — Phases 1–5 complete (see git history, docs/, artifacts/reports/custom_cnn_training_log.json)
+# SPEC — Phases 1–6 complete (see git history, docs/, artifacts/reports/*_training_log.json)
+
+---
+
+# SPEC — Phase 7: Fair Model Comparison
+
+Source of truth: `CLAUDE.md` §5 "Fair comparison", `README.md` §10 Phase 4 ("Compare models fairly").
+
+## Objective
+Compare `custom_cnn_best.pt` and `efficientnet_b0_best.pt` on identical footing and select a final model with documented rationale — not accuracy alone.
+
+## Scope (in)
+- `src/plantcare/evaluation/metrics.py`: run a model over a `DataLoader` once, return predictions/labels/probabilities; derive accuracy, macro precision/recall/F1, per-class precision/recall/F1, confusion matrix from that single pass (no redundant forward passes).
+- `scripts/compare_models.py`: loads both checkpoints, evaluates both on the **validation** split (test is reserved for Phase 8 final evaluation — not used here for selection), measures:
+  - the metrics above,
+  - checkpoint file size on disk,
+  - single-image inference latency (mean over N real timed forward passes, batch size 1, on the same device).
+  Writes `artifacts/reports/model_comparison.json` (raw numbers) and a short `docs/model_comparison.md` (readable table + selection rationale).
+- Selection rationale is a short written judgment (accuracy/F1 vs. size vs. latency trade-off), not just "pick the higher number."
+
+## Scope (out)
+Test-set evaluation (Phase 8), PlantDoc cross-dataset evaluation (Phase 8), Grad-CAM (Phase 9), any API/UI work.
+
+## Acceptance criteria
+1. Both models evaluated with the same val split, same batch size, same device, in one forward pass per model (predictions reused for all metrics).
+2. Metrics are real numbers from actual execution — no fabricated figures.
+3. Confusion matrix and per-class metrics saved as artifacts, not just aggregate accuracy.
+4. Final model choice is documented with reasoning, referencing the measured trade-offs.
+5. Protected files unchanged.
 
 ---
 
