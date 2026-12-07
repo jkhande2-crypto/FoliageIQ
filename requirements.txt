@@ -3,3 +3,5 @@ torchvision
 numpy
 pillow
 pyyaml
+matplotlib
+pytest

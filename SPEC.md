@@ -1,40 +1,40 @@
-# SPEC — Phase 1: Environment & Project Foundation (complete, see git history)
-
-See `docs/dataset_card.md` for Phase 2 provenance details.
+# SPEC — Phases 1 & 2 complete (see git history and docs/dataset_card.md)
 
 ---
 
-# SPEC — Phase 2: Dataset Acquisition
+# SPEC — Phase 3: Dataset Audit
 
-Source of truth: `CLAUDE.md` §4/§12, `README.md` §2/§10.
+Source of truth: `CLAUDE.md` §4/§12, `README.md` §5/§10 Phase 2, `SKILLS.md` §4.
 
 ## Objective
-Acquire PlantVillage and PlantDoc into `data/raw/`, record provenance. No audit, no preprocessing, no model code.
+Produce a reusable audit pipeline and actual, rerunnable reports (CSV + plots) of the downloaded data: counts, corrupt files, dimensions/modes, exact and near duplicates. No class mapping, splits, or model code.
+
+## Preliminary recon (done, informs design)
+- PlantVillage `raw/color`: 38 class dirs, 54,305 images total (matches the commonly-cited figure — verified against actual files, not assumed).
+- PlantVillage `raw/grayscale` and `raw/segmented`: also 38 class dirs each; filenames share the same UUID stem as `color` (segmented adds a `_final_masked` suffix) — confirms the dataset card's note that the three variants are the same source images, not independent samples.
+- PlantDoc: `train/` 28 class dirs / 2336 images, `test/` 27 class dirs / 236 images. Class set mismatch identified: `Tomato two spotted spider mites leaf` exists only in `train` (2 images).
 
 ## Scope (in)
-- Shallow `git clone --depth 1` of both repos (no Git LFS in either — verified via `.gitattributes` absence and file-magic check on a sample image; depth-1 clone does not affect license/attribution content).
-- Disk space re-checked immediately before and after each clone, not assumed from GitHub's API `size` field (that field proved unreliable — see Findings below).
-- Record provenance in `docs/dataset_card.md`: source URL, exact commit SHA, retrieval date, license evidence actually found in the repo (file presence/absence, text found), attribution.
-- `data/raw/` is already excluded via `.gitignore` (`data/raw/` line, confirmed present from Phase 1) — verified with `git check-ignore` before any clone.
-- On download failure or insufficient disk space: stop immediately, leave any partial clone directory in place (do not delete), do not substitute another source, and report the exact state to the user.
+- `src/plantcare/data/audit.py`: reusable scan/inspect functions (one image → record: path, class, width, height, mode, format, corrupt flag, sha256, optional dHash), plus aggregation (per-class counts, corrupt list, dimension stats, exact-duplicate groups by sha256, near-duplicate groups by dHash).
+- `scripts/audit_dataset.py`: thin CLI invoking the above for both datasets, writing CSV reports + plots to `artifacts/reports/` (git-ignored).
+- Full corrupt/dimension/count audit for all three PlantVillage variants (color, grayscale, segmented) and both PlantDoc splits.
+- Exact (sha256) + near-duplicate (dHash, 8x8) detection computed on PlantVillage `color` only and on PlantDoc (both splits combined) — these are the sets that matter for leakage (color is the primary training variant; grayscale/segmented correspondence is already established by filename, not by re-hashing).
+- Cross-variant correspondence check for PlantVillage: compare filename stems across color/grayscale/segmented per class (fast, no hashing needed) to confirm/quantify the 1:1 overlap.
+- Sample image grid plot per dataset (few classes × few images) for visual inspection.
+- Class distribution bar plot per dataset/variant.
 
 ## Scope (out)
-- Dataset audit script (counts, corrupt files, dimensions, duplicates) — next milestone.
-- Any class mapping, splits, preprocessing, or model/training code.
+- Any class mapping between PlantVillage and PlantDoc (Phase 4).
+- Any splitting, preprocessing, or model code (Phase 4+).
+- Perceptual near-dup hashing across *all three* PlantVillage variants (redundant given deterministic filenames — documented as a shortcut).
 
-## Findings so far (PlantVillage — already cloned; see note on timing below)
-- Commit: `7f7ecc7e1eaca78107e3affe7cb5abd9427e139a`, retrieved 2026-12-07.
-- No Git LFS; sample JPEG verified as real image data (file-magic + Exif header), not an LFS pointer.
-- **GitHub API `size` field is unreliable**: reported ~2.1 GB, actual checked-out tree is 4.7 GB (repo contains `raw/color`, `raw/grayscale`, `raw/segmented` as three parallel full copies, plus extra generated/paper assets). Disk-space checks for PlantDoc will not rely on the API figure.
-- **No license found**: no `LICENSE*` file in the repo, no license section in `README.md`/`README_HF.md`, and GitHub API reports `license: null`. This is recorded as the actual finding — "no explicit license identified" — not assumed-permissive.
-- Disk free after this clone: 16 GB (was 22 GB before Phase 2, 20 GB mid-clone).
-
-## Timing note
-The PlantVillage clone was already running in the background when the user's review/approval-gate message arrived (it had been started under the original, less strict instruction). It completed on its own; no new action was taken on it after the stricter review request. **PlantDoc has not been cloned** — holding for explicit approval per the user's request, now that this spec reflects the actual findings above.
+## Shortcut taken
+`shortcut: dHash near-dup check only run on PlantVillage color + PlantDoc, not grayscale/segmented — their correspondence to color is established by filename stem instead; upgrade if filenames ever prove unreliable.`
 
 ## Acceptance criteria
-1. `data/raw/plantvillage/` (done) and `data/raw/plantdoc/` (pending approval) contain cloned content; both confirmed git-ignored.
-2. `docs/dataset_card.md` records source, commit SHA, retrieval date, and actual license evidence for each dataset.
-3. No credentials used; no cost incurred.
-4. Protected files unchanged (byte-count verified).
-5. Any failure stops safely without deleting existing data.
+1. CSV reports exist under `artifacts/reports/` with real per-image and per-class data for both datasets.
+2. Corrupt/unreadable files are listed explicitly (even if the list is empty — state that, don't omit it).
+3. Exact-duplicate and near-duplicate groups are reported with actual counts, not assumed to be zero.
+4. Sample grid and class-distribution plots are generated as real PNG files.
+5. Protected files unchanged.
+6. Script is rerunnable (deterministic given the same data).
