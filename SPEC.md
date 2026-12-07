@@ -1,4 +1,41 @@
-# SPEC — Phases 1–10 complete (see git history, docs/, artifacts/reports/)
+# SPEC — Phases 1–11 complete (see git history, docs/, artifacts/reports/)
+
+---
+
+# SPEC — Phase 12: Streamlit UI (FoliageIQ, Tier B — user-selected)
+
+Source of truth: `CLAUDE.md` §8 (Streamlit requirements), master execution directive Part B (FoliageIQ commercial UI spec, user-approved in full).
+
+## Objective
+A Streamlit app consuming Phase 10's `InferenceService` directly (`@st.cache_resource`, one load) - never reimplemented. Branded FoliageIQ per the master directive, built on real backend data throughout - no fabricated metrics, predictions, or guidance.
+
+## Structure
+- `.streamlit/config.toml`: the exact theme given in the master directive.
+- `app/streamlit_app.py`: entry point (`streamlit run app/streamlit_app.py`), per README §9's intended top-level `app/` location.
+- `app/components.py`: custom HTML/CSS status-card helpers (healthy/disease badges, KPI cards) replacing default `st.success`/`st.error`/etc.
+- `app/charts.py`: matplotlib figures built from real `artifacts/reports/*.json` (training curves, confusion matrix, per-class precision) - these are gitignored generated artifacts, so the app must show an honest "unavailable" state if a file is missing, not a crash or a fake number.
+- `app/assets/samples/`: 3 real PlantVillage images (healthy, early blight, leaf spot) with a small manifest recording their true labels - committed, since the deployed app needs them without the raw dataset present.
+- `src/plantcare/guidance/disease_guidance.py`: curated, per-class agronomic guidance (symptoms, immediate actions, prevention, field hygiene, when to consult an expert). Framework-agnostic domain content, not UI - lives in `src/plantcare`, reusable by the API later. No invented pesticide products/dosages: treatment-specific advice defers to "consult a local agronomist," per CLAUDE.md §8's responsible-use constraint. Source attribution is general (e.g. "general extension-service guidance for <crop> <disease>") since no specific external document is being quoted - never a fabricated citation/URL.
+
+## Pages
+1. **Diagnostic Scanner** (home): hero section; two-column workspace (upload + 3 sample buttons + Analyze button | diagnostic report: status badge, latency, top-3 confidences, curated guidance, Grad-CAM toggle with the non-causal disclaimer shown in the UI).
+2. **Supported Crops & Diseases**: dynamically listed from `class_mapping.yaml` (38 classes, grouped by crop) - never advertises unsupported classes.
+3. **How Our Vision Engine Works**: 3 cards describing only implemented functionality (preprocessing pipeline, EfficientNet-B0 backbone, PlantVillage dataset/audit) - no unsupported claims.
+4. **Model Benchmarks**: 4 KPI cards (validation accuracy, macro F1, measured inference latency, class count - all from Phase 7/10 artifacts, explicitly labeled "validation" not test) + training-curve and confusion-matrix/per-class-precision charts from real logs.
+
+Sidebar: brand + leaf icon, nav, a live system status card (device, input resolution, class count - all read from the running `InferenceService`, not hardcoded).
+
+## Scope (out)
+Docker (Phase 14), auth, any paid/external services, rate limiting.
+
+## Acceptance criteria
+1. Model loads once (`@st.cache_resource`), not per rerun or per prediction.
+2. Upload or sample selection -> real prediction -> real top-3 confidences and latency displayed (no fabricated numbers).
+3. Grad-CAM toggle shows a real heatmap with the non-causal disclaimer visible in the UI itself, not just docs.
+4. Benchmarks page renders from real artifact files; shows an honest unavailable state if one is missing - never a placeholder number presented as real.
+5. Supported-crops list and class count match `class_mapping.yaml` / the checkpoint exactly.
+6. Manually launched and exercised in a browser before being called done.
+7. Protected files unchanged.
 
 ---
 
