@@ -1,36 +1,40 @@
-# SPEC — Phase 1: Environment & Project Foundation
+# SPEC — Phase 1: Environment & Project Foundation (complete, see git history)
 
-Source of truth for requirements: `CLAUDE.md` §12, `README.md` §9–10. This spec only scopes the first milestone.
+See `docs/dataset_card.md` for Phase 2 provenance details.
+
+---
+
+# SPEC — Phase 2: Dataset Acquisition
+
+Source of truth: `CLAUDE.md` §4/§12, `README.md` §2/§10.
 
 ## Objective
-Stand up a working, reproducible Python environment and base repo structure. No dataset download, no audit, no model code — those are later milestones.
+Acquire PlantVillage and PlantDoc into `data/raw/`, record provenance. No audit, no preprocessing, no model code.
 
 ## Scope (in)
-- `git init` the repo (currently not a git repo).
-- Project-local virtualenv (`.venv`), not global.
-- Install PyTorch + Torchvision (CPU/MPS build for Apple Silicon) + core deps: numpy, pillow, pyyaml.
-- Smoke test: import torch/torchvision, confirm version, confirm `torch.backends.mps.is_available()`, run one tiny tensor op on MPS (with CPU fallback path if unsupported) and on CPU.
-- Create directories per README §9 that don't already exist: `configs/`, `data/raw/{plantvillage,plantdoc}`, `data/processed/`, `data/splits/`, `scripts/`, `src/plantcare/{data,models,training,inference,utils}`, `api/`, `app/`, `tests/`, `artifacts/{models,reports}`, `docs/`.
-- `.gitignore` (venv, data, checkpoints, caches, `.env`).
-- `requirements.txt` (loose) + `requirements-lock.txt` (pinned, generated via `pip freeze` after install).
-- Minimal `configs/base.yaml` with device-selection and path settings (no dataset-specific values yet — those come in the data-audit milestone).
-- `src/plantcare/__init__.py` and `src/plantcare/utils/device.py` with the device-selection smoke-test logic (cuda → mps → cpu), so the smoke test exercises real reusable code, not throwaway script logic.
+- Shallow `git clone --depth 1` of both repos (no Git LFS in either — verified via `.gitattributes` absence and file-magic check on a sample image; depth-1 clone does not affect license/attribution content).
+- Disk space re-checked immediately before and after each clone, not assumed from GitHub's API `size` field (that field proved unreliable — see Findings below).
+- Record provenance in `docs/dataset_card.md`: source URL, exact commit SHA, retrieval date, license evidence actually found in the repo (file presence/absence, text found), attribution.
+- `data/raw/` is already excluded via `.gitignore` (`data/raw/` line, confirmed present from Phase 1) — verified with `git check-ignore` before any clone.
+- On download failure or insufficient disk space: stop immediately, leave any partial clone directory in place (do not delete), do not substitute another source, and report the exact state to the user.
 
-## Scope (out — future milestones)
-- Downloading PlantVillage/PlantDoc.
-- Dataset audit script.
-- Any CNN/model code.
-- API/UI code.
+## Scope (out)
+- Dataset audit script (counts, corrupt files, dimensions, duplicates) — next milestone.
+- Any class mapping, splits, preprocessing, or model/training code.
 
-## Decision to flag: Python version
-CLAUDE.md/README specify Python 3.11 as the initial baseline "unless verified compatibility requires an explicitly discussed change." This machine has only Python 3.13.7 (no pyenv, no `python@3.11` via Homebrew — not installed). Current stable PyTorch (2.5+) supports 3.13. Proposed decision: **use Python 3.13.7 for the venv**, record this deviation explicitly in `docs/development.md` later, rather than installing a second Python via Homebrew for a 1-minor-version difference. This is a reversible, low-risk engineering choice — flagging per CLAUDE.md §11 rather than silently deciding.
+## Findings so far (PlantVillage — already cloned; see note on timing below)
+- Commit: `7f7ecc7e1eaca78107e3affe7cb5abd9427e139a`, retrieved 2026-12-07.
+- No Git LFS; sample JPEG verified as real image data (file-magic + Exif header), not an LFS pointer.
+- **GitHub API `size` field is unreliable**: reported ~2.1 GB, actual checked-out tree is 4.7 GB (repo contains `raw/color`, `raw/grayscale`, `raw/segmented` as three parallel full copies, plus extra generated/paper assets). Disk-space checks for PlantDoc will not rely on the API figure.
+- **No license found**: no `LICENSE*` file in the repo, no license section in `README.md`/`README_HF.md`, and GitHub API reports `license: null`. This is recorded as the actual finding — "no explicit license identified" — not assumed-permissive.
+- Disk free after this clone: 16 GB (was 22 GB before Phase 2, 20 GB mid-clone).
+
+## Timing note
+The PlantVillage clone was already running in the background when the user's review/approval-gate message arrived (it had been started under the original, less strict instruction). It completed on its own; no new action was taken on it after the stricter review request. **PlantDoc has not been cloned** — holding for explicit approval per the user's request, now that this spec reflects the actual findings above.
 
 ## Acceptance criteria
-1. `git log` shows an initial commit (only after user confirms — see below).
-2. `.venv` exists, `pip list` shows torch/torchvision installed.
-3. Running `python scripts/smoke_test.py` (or equivalent) prints: Python version, torch version, torchvision version, MPS availability, and the result of a tensor op on the selected device — exits 0.
-4. Directory tree matches the structure above.
-5. `CLAUDE.md`, `README.md`, `SKILLS.md`, `CLAUDE_MASTER_PROMPT.md` are byte-identical to before (verified by hash comparison).
-
-## Out of approval scope (no cost/destructive actions here)
-No paid services, no large downloads, no destructive git operations. Git init + first commit will be proposed to the user before running, per git-safety rules.
+1. `data/raw/plantvillage/` (done) and `data/raw/plantdoc/` (pending approval) contain cloned content; both confirmed git-ignored.
+2. `docs/dataset_card.md` records source, commit SHA, retrieval date, and actual license evidence for each dataset.
+3. No credentials used; no cost incurred.
+4. Protected files unchanged (byte-count verified).
+5. Any failure stops safely without deleting existing data.
