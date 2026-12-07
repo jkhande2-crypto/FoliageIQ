@@ -25,7 +25,7 @@ from app.components import (
     status_card,
     unavailable_card,
 )
-from plantcare.data.class_mapping import class_to_index, load_mapping
+from plantcare.data.class_mapping import load_mapping
 from plantcare.guidance.disease_guidance import get_guidance
 from plantcare.inference.service import InferenceService
 

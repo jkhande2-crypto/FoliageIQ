@@ -1,0 +1,12 @@
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# scripts/ intentionally insert ROOT onto sys.path before importing the
+# src-layout package, so the import can't be at the literal top of the file.
+"scripts/*.py" = ["E402"]
+"app/streamlit_app.py" = ["E402"]

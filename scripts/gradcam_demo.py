@@ -11,7 +11,6 @@ sys.path.insert(0, str(ROOT / "src"))
 import matplotlib.cm as cm
 import matplotlib.pyplot as plt
 import numpy as np
-import torch
 from PIL import Image
 
 from plantcare.data.class_mapping import class_to_index, index_to_class, load_mapping

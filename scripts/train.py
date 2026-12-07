@@ -6,7 +6,6 @@ Without --smoke: real training on the full split manifest.
 """
 
 import argparse
-import csv
 import json
 import sys
 import time

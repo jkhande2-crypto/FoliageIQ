@@ -45,7 +45,7 @@ def per_class_metrics(matrix: list[list[int]]) -> list[dict[str, float]]:
 def summarize(preds: list[int], labels: list[int], num_classes: int) -> dict:
     matrix = confusion_matrix(preds, labels, num_classes)
     per_class = per_class_metrics(matrix)
-    accuracy = sum(p == l for p, l in zip(preds, labels)) / len(labels) if labels else 0.0
+    accuracy = sum(p == lbl for p, lbl in zip(preds, labels)) / len(labels) if labels else 0.0
     macro_precision = sum(c["precision"] for c in per_class) / num_classes
     macro_recall = sum(c["recall"] for c in per_class) / num_classes
     macro_f1 = sum(c["f1"] for c in per_class) / num_classes
