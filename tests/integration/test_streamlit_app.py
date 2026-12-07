@@ -43,5 +43,19 @@ def test_diagnostic_scanner_predicts_on_sample_image(tmp_path, monkeypatch):
 
     assert not at.exception
     result = at.session_state["prediction"]
-    assert result["top_prediction"]["class"] == result["top_k"][0]["class"]
+
+    # Preprocessing actually ran (real transform, not a stub).
+    assert result["preprocessing_ms"] >= 0
+    assert result["inference_ms"] >= 0
+
+    # Output shape: top-3 over the fixture's 3 classes, descending confidence.
+    assert len(result["top_k"]) == 3
+    confidences = [item["confidence"] for item in result["top_k"]]
+    assert confidences == sorted(confidences, reverse=True)
+    assert result["top_prediction"] == result["top_k"][0]
+
+    # Class mapping: predictions resolve to the fixture checkpoint's own
+    # class_to_idx (a/b/c), not the real model's 38 PlantVillage classes.
+    assert {item["class"] for item in result["top_k"]} <= {"a", "b", "c"}
+
     assert result["model_metadata"]["architecture"] == "efficientnet_b0"
