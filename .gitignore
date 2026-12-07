@@ -14,3 +14,5 @@ artifacts/reports/
 .env
 *.log
 .DS_Store
+
+CLAUDE_MASTER_PROMPT.md
