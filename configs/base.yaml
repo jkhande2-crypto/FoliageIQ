@@ -1,0 +1,9 @@
+device:
+  preference: [cuda, mps, cpu]
+
+paths:
+  data_raw: data/raw
+  data_processed: data/processed
+  data_splits: data/splits
+  artifacts_models: artifacts/models
+  artifacts_reports: artifacts/reports
