@@ -1,4 +1,31 @@
-# SPEC — Phases 1–9 complete (see git history, docs/, artifacts/reports/)
+# SPEC — Phases 1–10 complete (see git history, docs/, artifacts/reports/)
+
+---
+
+# SPEC — Phase 11: FastAPI
+
+Source of truth: `CLAUDE.md` §8 ("FastAPI", planned endpoints, validation, structured results, safe errors).
+
+## Objective
+A thin FastAPI app that calls Phase 10's `InferenceService` - no preprocessing or model-loading logic duplicated here.
+
+## Scope (in)
+- `src/plantcare/api/app.py`: `GET /health`, `GET /classes`, `POST /predict` (multipart file upload), `POST /explain` (multipart file upload).
+  - Service is loaded once via a FastAPI dependency (`Depends`), overridable in tests - not reloaded per request.
+  - Upload validation: content-type must be `image/jpeg` or `image/png`; size capped at 10MB; undecodable files return `400` with a clear message - never a raw stack trace.
+  - `/predict` returns `InferenceService.predict()`'s structured result (top prediction, top-k, latency, metadata) unchanged.
+  - `/explain` returns predicted class/confidence plus the Grad-CAM heatmap as a base64 PNG (JSON-safe), with the CLAUDE.md §7 non-causal disclaimer in the response body itself, not just docs.
+- `requirements.txt`: add `fastapi`, `uvicorn`, `python-multipart` (upload parsing), `httpx` (test client transport).
+
+## Scope (out)
+Streamlit UI (Phase 12), auth, rate limiting, deployment config (Docker is Phase 14).
+
+## Acceptance criteria
+1. All 4 endpoints work against the real `efficientnet_b0_best.pt` checkpoint via a manual smoke test (not just unit tests against a fixture).
+2. Invalid uploads (wrong type, corrupt bytes, oversized) return `400` with a message, not a 500 or stack trace.
+3. The service is loaded once per test/app run, verified via dependency override in tests (no real checkpoint needed for unit tests).
+4. `/explain` response includes the non-causal disclaimer text.
+5. Protected files unchanged.
 
 ---
 
