@@ -1,4 +1,29 @@
-# SPEC — Phases 1–6 complete (see git history, docs/, artifacts/reports/*_training_log.json)
+# SPEC — Phases 1–7 complete (see git history, docs/, artifacts/reports/)
+
+---
+
+# SPEC — Phase 8: Final Evaluation (Held-Out Test + PlantDoc Cross-Dataset)
+
+Source of truth: `CLAUDE.md` §4 ("never report PlantDoc metrics without documenting mapped classes and exclusions"), §7, `README.md` §10 Phase 4.
+
+## Objective
+First and only use of the PlantVillage **test** split (8,138 images, untouched since Phase 4) to evaluate the Phase 7-selected model (EfficientNet-B0). Then a separate, explicitly-scoped cross-dataset evaluation on PlantDoc, restricted to the 28 classes with a reviewed mapping in `configs/class_mapping.yaml`.
+
+## Scope (in)
+- `scripts/evaluate_final.py`, part A: run `efficientnet_b0_best.pt` on the PlantVillage test split via `evaluation/metrics.py` (single pass). Write full per-class precision/recall/F1 + confusion matrix + a sample of misclassified examples (path, true class, predicted class, confidence) to `artifacts/reports/final_test_evaluation.json`.
+- `src/plantcare/data/plantdoc_dataset.py`: dataset over `data/raw/plantdoc/test/<PlantDoc class>/*` restricted to directories that are mapping targets in `pv_to_plantdoc`; label = PlantDoc class name string (not an index — this is a separate label space from PlantVillage).
+- `scripts/evaluate_final.py`, part B: for each image, get model's PlantVillage-class prediction, map it through `pv_to_plantdoc_class()` to a predicted PlantDoc class name (if the predicted PV class has no PlantDoc mapping, record the prediction as `"unmapped_prediction"` — a miss, not silently dropped). Compare against ground-truth PlantDoc folder name. Compute accuracy, per-class metrics, and confusion matrix over the 28 compatible classes (+ the unmapped-prediction bucket). Write to `artifacts/reports/plantdoc_cross_eval.json`.
+- `docs/final_evaluation.md`: both results, explicitly stating which classes were excluded from the PlantDoc comparison and why, and that PlantDoc labels carry lower confidence per the mapping's own `confidence` field (documented in Phase 4).
+
+## Scope (out)
+Grad-CAM (Phase 9), inference service/API/UI (Phase 10+). PlantDoc is not used for any training or model selection — this is the first and last time it's touched.
+
+## Acceptance criteria
+1. PlantVillage test split used exactly once, for reporting only (no further tuning based on it).
+2. PlantDoc evaluation explicitly lists the 28 compatible classes and the 10 excluded PlantVillage classes; no result is reported as if taxonomies were equivalent.
+3. Both reports generated from real inference, not fabricated numbers.
+4. Misclassified examples sampled from actual predictions.
+5. Protected files unchanged.
 
 ---
 
