@@ -1,6 +1,6 @@
 # Final Report — PlantCare AI
 
-Status as of 2026-12-07, through Phase 14. Everything below is drawn from
+Status as of 2026-12-07, through Phase 16 (final). Everything below is drawn from
 the artifacts, logs, and test results referenced inline - nothing is a
 placeholder or an unrun-experiment claim (CLAUDE.md §14).
 
@@ -50,6 +50,13 @@ better model served through a FastAPI API and a Streamlit UI
   against a fixture checkpoint with Docker Desktop, healthchecks verified.
   [docker.md](docker.md).
 - **Lint**: `ruff check` clean across `src/`, `app/`, `scripts/`, `tests/`.
+- **Final integration and delivery audit** (Phase 16): full repo scan for
+  dead code, duplicate implementations, secrets, and hard-coded paths -
+  found and fixed one (`app/assets/samples/manifest.json` carried a
+  local-machine absolute path in dead metadata, made repo-relative).
+  Live smoke test against the real trained checkpoint (not a fixture)
+  confirmed `/health`, `/classes` (38), `/predict` (correct top
+  prediction) and the Streamlit UI loading with no exception.
 
 Full test suite: **47/47 passing** (`.venv/bin/python -m pytest tests/ -v`).
 
@@ -74,9 +81,6 @@ Full test suite: **47/47 passing** (`.venv/bin/python -m pytest tests/ -v`).
 - **No mypy/static type-checking infrastructure was added** - existing
   function signatures were reviewed and the ones missing type hints were
   fixed, but no CI type-check gate exists.
-- **Phase 16 (final integration and delivery audit) has not yet run** -
-  this report reflects Phase 15's documentation pass, not that final
-  audit.
 
 ## Known issues
 
