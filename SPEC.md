@@ -1,4 +1,28 @@
-# SPEC — Phases 1–7 complete (see git history, docs/, artifacts/reports/)
+# SPEC — Phases 1–8 complete (see git history, docs/, artifacts/reports/)
+
+---
+
+# SPEC — Phase 9: Grad-CAM Explainability
+
+Source of truth: `CLAUDE.md` §7 ("Grad-CAM ... does not prove biological causation or correctness"), `README.md` §10 Phase 4.
+
+## Compatibility check
+`torchvision.models.efficientnet_b0`'s `model.features` is a plain `nn.Sequential` of conv blocks ending in a standard Conv2d+BatchNorm+SiLU block (`features[-1]`, 1280 channels, 7x7 spatial for 224x224 input) feeding the classifier. This is architecturally compatible with standard Grad-CAM (forward-hook activations + backward-hook gradients on that layer) — implementing normally, no fallback needed.
+
+## Scope (in)
+- `src/plantcare/explainability/gradcam.py`: `GradCAM(model, target_layer)` registers a forward hook (saves activations) and a full backward hook (saves gradients) on `model.features[-1]`. `generate(image_tensor, target_class=None)` runs a forward+backward pass (target_class defaults to the model's own top prediction), computes the channel-weighted ReLU'd activation map, upsamples to the input's spatial size, normalizes to [0, 1]. Returns `(heatmap, predicted_class_idx, confidence)`.
+- `scripts/gradcam_demo.py`: runs Grad-CAM on a handful of real PlantVillage test-split images (one per a few classes), saves the original image + heatmap overlay as PNGs to `artifacts/reports/gradcam/`, and prints predicted class/confidence per image.
+- Overlay images and any UI/doc text must state Grad-CAM shows influential image regions, not proof of disease or biological causation (CLAUDE.md §7 verbatim requirement).
+
+## Scope (out)
+Wiring Grad-CAM into an API/UI (Phase 10+ `/explain` endpoint, Streamlit toggle) — this phase only builds and demonstrates the underlying capability.
+
+## Acceptance criteria
+1. Heatmaps are computed from real forward/backward passes on the actual trained checkpoint, not fabricated.
+2. Heatmap spatial size matches the input image after upsampling (visually checkable in saved overlays).
+3. At least one small test verifies the hook captures non-None activations/gradients and the output heatmap has valid shape/range.
+4. Documentation explicitly states the non-causal limitation.
+5. Protected files unchanged.
 
 ---
 
